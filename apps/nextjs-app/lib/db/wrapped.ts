@@ -26,6 +26,7 @@ import {
   sum,
 } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import { rankPeople } from "../rank-people";
 import { getStatisticsExclusions } from "./exclusions";
 import { type ItemSummary, itemSummaryColumns } from "./row-columns";
 
@@ -663,30 +664,30 @@ export async function getWrappedPeopleStats(
   async function getTopPeopleByType(
     personType: "Actor" | "Director",
   ): Promise<PersonStats[]> {
-    const results: PersonStats[] = [];
+    // Series credits are on the series, not on its episodes
+    const titleId = sql<string>`CASE WHEN ${items.type} = 'Episode' THEN ${items.seriesId} ELSE ${items.id} END`;
 
-    // Movie stats
-    const movieConditions: SQL[] = [
+    const conditions: SQL[] = [
       eq(sessions.serverId, serverId),
       eq(sessions.userId, userId),
       gte(sessions.startTime, start),
       lte(sessions.startTime, end),
-      isNotNull(sessions.itemId),
-      eq(items.type, "Movie"),
+      inArray(items.type, ["Movie", "Episode"]),
       eq(itemPeople.type, personType),
     ];
 
-    if (userExclusion) movieConditions.push(userExclusion);
-    if (itemLibraryExclusion) movieConditions.push(itemLibraryExclusion);
+    if (userExclusion) conditions.push(userExclusion);
+    if (itemLibraryExclusion) conditions.push(itemLibraryExclusion);
 
-    const movieStats = await db
+    const stats = await db
       .select({
         personId: people.id,
         personName: people.name,
         primaryImageTag: people.primaryImageTag,
-        totalWatchTime: sum(sessions.playDuration),
-        totalPlayCount: count(sessions.id),
-        itemCount: countDistinct(items.id),
+        titleId: itemPeople.itemId,
+        watchTime: sum(sessions.playDuration),
+        playCount: count(sessions.id),
+        sortOrder: itemPeople.sortOrder,
       })
       .from(sessions)
       .innerJoin(
@@ -699,7 +700,7 @@ export async function getWrappedPeopleStats(
       .innerJoin(
         itemPeople,
         and(
-          eq(items.id, itemPeople.itemId),
+          eq(itemPeople.itemId, titleId),
           eq(items.serverId, itemPeople.serverId),
         ),
       )
@@ -710,97 +711,22 @@ export async function getWrappedPeopleStats(
           eq(itemPeople.serverId, people.serverId),
         ),
       )
-      .where(and(...movieConditions))
-      .groupBy(people.id, people.name, people.primaryImageTag, people.serverId)
-      .orderBy(desc(sum(sessions.playDuration)))
-      .limit(limit);
+      .where(and(...conditions))
+      .groupBy(
+        people.id,
+        people.name,
+        people.primaryImageTag,
+        itemPeople.itemId,
+        itemPeople.sortOrder,
+      );
 
-    for (const stat of movieStats) {
-      results.push({
-        id: stat.personId,
-        name: stat.personName,
-        primaryImageTag: stat.primaryImageTag,
-        type: personType,
-        totalWatchTime: Number(stat.totalWatchTime ?? 0),
-        totalPlayCount: stat.totalPlayCount,
-        itemCount: Number(stat.itemCount),
-      });
-    }
-
-    // Series stats (join on seriesId for cast)
-    const seriesConditions: SQL[] = [
-      eq(sessions.serverId, serverId),
-      eq(sessions.userId, userId),
-      gte(sessions.startTime, start),
-      lte(sessions.startTime, end),
-      isNotNull(sessions.itemId),
-      eq(items.type, "Episode"),
-      isNotNull(items.seriesId),
-      eq(itemPeople.type, personType),
-    ];
-
-    if (userExclusion) seriesConditions.push(userExclusion);
-    if (itemLibraryExclusion) seriesConditions.push(itemLibraryExclusion);
-
-    const seriesStats = await db
-      .select({
-        personId: people.id,
-        personName: people.name,
-        primaryImageTag: people.primaryImageTag,
-        totalWatchTime: sum(sessions.playDuration),
-        totalPlayCount: count(sessions.id),
-        itemCount: countDistinct(items.seriesId),
-      })
-      .from(sessions)
-      .innerJoin(
-        items,
-        and(
-          eq(sessions.itemId, items.id),
-          eq(sessions.serverId, items.serverId),
-        ),
-      )
-      .innerJoin(
-        itemPeople,
-        and(
-          eq(items.seriesId, itemPeople.itemId),
-          eq(items.serverId, itemPeople.serverId),
-        ),
-      )
-      .innerJoin(
-        people,
-        and(
-          eq(itemPeople.personId, people.id),
-          eq(itemPeople.serverId, people.serverId),
-        ),
-      )
-      .where(and(...seriesConditions))
-      .groupBy(people.id, people.name, people.primaryImageTag, people.serverId)
-      .orderBy(desc(sum(sessions.playDuration)))
-      .limit(limit);
-
-    // Merge series stats with movie stats
-    for (const stat of seriesStats) {
-      const existing = results.find((r) => r.id === stat.personId);
-      if (existing) {
-        existing.totalWatchTime += Number(stat.totalWatchTime ?? 0);
-        existing.totalPlayCount += stat.totalPlayCount;
-        existing.itemCount += Number(stat.itemCount);
-      } else {
-        results.push({
-          id: stat.personId,
-          name: stat.personName,
-          primaryImageTag: stat.primaryImageTag,
-          type: personType,
-          totalWatchTime: Number(stat.totalWatchTime ?? 0),
-          totalPlayCount: stat.totalPlayCount,
-          itemCount: Number(stat.itemCount),
-        });
-      }
-    }
-
-    // Sort and limit
-    results.sort((a, b) => b.totalWatchTime - a.totalWatchTime);
-    return results.slice(0, limit);
+    return rankPeople(
+      stats.map((stat) => ({
+        ...stat,
+        watchTime: Number(stat.watchTime ?? 0),
+      })),
+      limit,
+    ).map((person) => ({ ...person, type: personType }));
   }
 
   const [topActors, topDirectors] = await Promise.all([

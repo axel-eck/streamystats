@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { PersonStats } from "@/lib/db/wrapped";
 import type { ServerPublic } from "@/lib/types";
-import { getJellyfinImageUrl } from "@/lib/utils";
+import { formatDuration, getJellyfinImageUrl } from "@/lib/utils";
 import { Highlight, SectionHeader, SubsectionHeader, Tagline } from "./shared";
 
 interface MostWatchedPeopleSectionProps {
@@ -77,7 +77,8 @@ function PersonCard({
           {person.name}
         </h4>
         <p className="text-xs text-white/50">
-          {person.itemCount} {person.itemCount === 1 ? "title" : "titles"}
+          {person.itemCount} {person.itemCount === 1 ? "title" : "titles"} ·{" "}
+          {formatDuration(person.totalWatchTime)}
         </p>
       </Link>
     </motion.div>
