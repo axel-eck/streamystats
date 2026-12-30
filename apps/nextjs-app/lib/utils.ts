@@ -153,6 +153,21 @@ export const fetch = async (
   return globalFetch(url, options);
 };
 
+/**
+ * Poster of an item that was removed from Jellyfin, served by Streamystats.
+ * The route needs the session cookie, which the image optimizer does not
+ * forward: load it with `unoptimized`.
+ */
+export function getRemovedPosterUrl({
+  serverId,
+  itemId,
+}: {
+  serverId: number;
+  itemId: string;
+}): string {
+  return `${basePath}/api/servers/${serverId}/items/${encodeURIComponent(itemId)}/removed-poster`;
+}
+
 export function getJellyfinImageUrl(
   serverUrl: string,
   itemId: string,
@@ -163,4 +178,23 @@ export function getJellyfinImageUrl(
   const height = options?.height ?? 400;
   const width = options?.width ?? 270;
   return `${serverUrl}/Items/${itemId}/Images/Primary?fillHeight=${height}&fillWidth=${width}&quality=90&tag=${imageTag}`;
+}
+
+export function getPosterUrl({
+  server,
+  itemId,
+  imageTag,
+  deletedAt,
+  width,
+  height,
+}: {
+  server: { id: number; url: string };
+  itemId: string;
+  imageTag: string | null;
+  deletedAt: Date | string | null;
+  width?: number;
+  height?: number;
+}): string | null {
+  if (deletedAt) return getRemovedPosterUrl({ serverId: server.id, itemId });
+  return getJellyfinImageUrl(server.url, itemId, imageTag, { width, height });
 }

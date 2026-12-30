@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ItemWithStats } from "@/lib/db/wrapped";
 import type { ServerPublic } from "@/lib/types";
-import { formatDuration, getJellyfinImageUrl } from "@/lib/utils";
+import { formatDuration, getPosterUrl } from "@/lib/utils";
 import { Highlight, SectionDescription, Tagline } from "./shared";
 
 interface MostPlayedSectionProps {
@@ -116,15 +116,14 @@ interface PosterCardProps {
 }
 
 function PosterCard({ item, rank, server, serverId, index }: PosterCardProps) {
-  const imageUrl = getJellyfinImageUrl(
-    server.url,
-    item.id,
-    item.primaryImageTag,
-    {
-      width: 600,
-      height: 900,
-    },
-  );
+  const imageUrl = getPosterUrl({
+    server,
+    itemId: item.id,
+    imageTag: item.primaryImageTag,
+    deletedAt: item.deletedAt,
+    width: 600,
+    height: 900,
+  });
 
   return (
     <motion.div
@@ -142,6 +141,7 @@ function PosterCard({ item, rank, server, serverId, index }: PosterCardProps) {
           {imageUrl ? (
             <Image
               src={imageUrl}
+              unoptimized={Boolean(item.deletedAt)}
               alt={item.name}
               fill
               className="object-cover"
@@ -184,13 +184,17 @@ export function MostPlayedSection({
 
   const topItem = items[0];
   const restItems = items.slice(1, 10);
-  const topImageUrl = getJellyfinImageUrl(
-    server.url,
-    topItem.id,
-    topItem.primaryImageTag,
-    { width: 600, height: 900 },
-  );
-  const topBackdropTag = topItem.backdropImageTags?.[0] ?? null;
+  const topImageUrl = getPosterUrl({
+    server,
+    itemId: topItem.id,
+    imageTag: topItem.primaryImageTag,
+    deletedAt: topItem.deletedAt,
+    width: 600,
+    height: 900,
+  });
+  const topBackdropTag = topItem.deletedAt
+    ? null
+    : (topItem.backdropImageTags?.[0] ?? null);
   const topBackdropUrl = topBackdropTag
     ? `${server.url}/Items/${topItem.id}/Images/Backdrop?fillHeight=720&fillWidth=1280&quality=90&tag=${topBackdropTag}`
     : null;
@@ -265,6 +269,7 @@ export function MostPlayedSection({
               {topImageUrl ? (
                 <Image
                   src={topImageUrl}
+                  unoptimized={Boolean(topItem.deletedAt)}
                   alt={topItem.name}
                   fill
                   className="object-cover"

@@ -51,6 +51,7 @@ export interface WrappedOverview {
     itemType: string;
     timestamp: string;
     primaryImageTag: string | null;
+    deletedAt: Date | null;
     seriesName: string | null;
     productionYear: number | null;
     genres: string[] | null;
@@ -61,6 +62,7 @@ export interface WrappedOverview {
     itemType: string;
     timestamp: string;
     primaryImageTag: string | null;
+    deletedAt: Date | null;
     seriesName: string | null;
     productionYear: number | null;
     genres: string[] | null;
@@ -165,6 +167,7 @@ export interface RewatchStats {
     itemType: string;
     rewatchCount: number;
     primaryImageTag: string | null;
+    deletedAt: Date | null;
     seriesName: string | null;
     productionYear: number | null;
   } | null;
@@ -177,6 +180,7 @@ export interface RewatchStats {
     playCount: number;
     totalWatchTimeSeconds: number;
     primaryImageTag: string | null;
+    deletedAt: Date | null;
     seriesName: string | null;
     productionYear: number | null;
   }>;
@@ -308,6 +312,7 @@ export async function getWrappedOverview(
       itemType: items.type,
       timestamp: sessions.startTime,
       primaryImageTag: items.primaryImageTag,
+      deletedAt: items.deletedAt,
       seriesName: items.seriesName,
       seriesId: items.seriesId,
       productionYear: items.productionYear,
@@ -330,6 +335,7 @@ export async function getWrappedOverview(
       itemType: items.type,
       timestamp: sessions.startTime,
       primaryImageTag: items.primaryImageTag,
+      deletedAt: items.deletedAt,
       seriesName: items.seriesName,
       seriesId: items.seriesId,
       productionYear: items.productionYear,
@@ -396,6 +402,7 @@ export async function getWrappedOverview(
           itemType: firstWatchResult.itemType,
           timestamp: firstWatchResult.timestamp?.toISOString() ?? "",
           primaryImageTag: firstWatchResult.primaryImageTag,
+          deletedAt: firstWatchResult.deletedAt,
           seriesName: firstWatchResult.seriesName,
           productionYear: firstWatchResult.productionYear,
           genres: firstWatchGenres,
@@ -408,6 +415,7 @@ export async function getWrappedOverview(
           itemType: lastWatchResult.itemType,
           timestamp: lastWatchResult.timestamp?.toISOString() ?? "",
           primaryImageTag: lastWatchResult.primaryImageTag,
+          deletedAt: lastWatchResult.deletedAt,
           seriesName: lastWatchResult.seriesName,
           productionYear: lastWatchResult.productionYear,
           genres: lastWatchGenres,
@@ -1088,6 +1096,7 @@ export async function getWrappedRewatchStats(
       itemName: items.name,
       itemType: items.type,
       primaryImageTag: items.primaryImageTag,
+      deletedAt: items.deletedAt,
       seriesName: items.seriesName,
       productionYear: items.productionYear,
       playCount: count(sessions.id),
@@ -1104,6 +1113,7 @@ export async function getWrappedRewatchStats(
       items.name,
       items.type,
       items.primaryImageTag,
+      items.deletedAt,
       items.seriesName,
       items.productionYear,
     )
@@ -1117,6 +1127,7 @@ export async function getWrappedRewatchStats(
     playCount: item.playCount,
     totalWatchTimeSeconds: Number(item.totalWatchTimeSeconds ?? 0),
     primaryImageTag: item.primaryImageTag,
+    deletedAt: item.deletedAt,
     seriesName: item.seriesName,
     productionYear: item.productionYear,
   }));
@@ -1151,6 +1162,7 @@ export async function getWrappedRewatchStats(
           itemType: mostRewatched.itemType,
           rewatchCount: mostRewatched.playCount - 1,
           primaryImageTag: mostRewatched.primaryImageTag,
+          deletedAt: mostRewatched.deletedAt,
           seriesName: mostRewatched.seriesName,
           productionYear: mostRewatched.productionYear,
         }

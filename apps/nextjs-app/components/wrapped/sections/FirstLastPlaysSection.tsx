@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ServerPublic } from "@/lib/types";
-import { getJellyfinImageUrl } from "@/lib/utils";
+import { getPosterUrl } from "@/lib/utils";
 import { useServerTimezone } from "@/providers/ServerTimezoneProvider";
 import {
   AccentHighlight,
@@ -20,6 +20,7 @@ interface WatchData {
   itemType: string;
   timestamp: string;
   primaryImageTag: string | null;
+  deletedAt: Date | null;
   seriesName: string | null;
   productionYear: number | null;
 }
@@ -77,6 +78,7 @@ function PlayCard({ watch, label, imageUrl, serverId, delay }: PlayCardProps) {
           {imageUrl ? (
             <Image
               src={imageUrl}
+              unoptimized={Boolean(watch.deletedAt)}
               alt={watch.itemName}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -116,18 +118,20 @@ export function FirstLastPlaysSection({
   if (!firstWatch && !lastWatch) return null;
 
   const firstImageUrl = firstWatch
-    ? getJellyfinImageUrl(
-        server.url,
-        firstWatch.itemId,
-        firstWatch.primaryImageTag,
-      )
+    ? getPosterUrl({
+        server,
+        itemId: firstWatch.itemId,
+        imageTag: firstWatch.primaryImageTag,
+        deletedAt: firstWatch.deletedAt,
+      })
     : null;
   const lastImageUrl = lastWatch
-    ? getJellyfinImageUrl(
-        server.url,
-        lastWatch.itemId,
-        lastWatch.primaryImageTag,
-      )
+    ? getPosterUrl({
+        server,
+        itemId: lastWatch.itemId,
+        imageTag: lastWatch.primaryImageTag,
+        deletedAt: lastWatch.deletedAt,
+      })
     : null;
 
   return (

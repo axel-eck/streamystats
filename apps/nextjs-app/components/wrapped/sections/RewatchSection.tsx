@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { RewatchStats } from "@/lib/db/wrapped";
 import type { ServerPublic } from "@/lib/types";
-import { getJellyfinImageUrl } from "@/lib/utils";
+import { getPosterUrl } from "@/lib/utils";
 import {
   AccentHighlight,
   Highlight,
@@ -87,11 +87,12 @@ export function RewatchSection({
             </SubsectionHeader>
             <div className="grid grid-cols-3 md:grid-cols-5 gap-4 md:gap-6">
               {topRewatched.map((item, index) => {
-                const imageUrl = getJellyfinImageUrl(
-                  server.url,
-                  item.itemId,
-                  item.primaryImageTag,
-                );
+                const imageUrl = getPosterUrl({
+                  server,
+                  itemId: item.itemId,
+                  imageTag: item.primaryImageTag,
+                  deletedAt: item.deletedAt,
+                });
                 const subtitle = getItemSubtitle(
                   item.seriesName,
                   item.productionYear,
@@ -107,6 +108,7 @@ export function RewatchSection({
                       {imageUrl ? (
                         <Image
                           src={imageUrl}
+                          unoptimized={Boolean(item.deletedAt)}
                           alt={item.itemName}
                           fill
                           className="object-cover group-hover:scale-105 transition-transform duration-500"

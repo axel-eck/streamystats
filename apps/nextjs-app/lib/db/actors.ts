@@ -68,20 +68,12 @@ export const getActorDetails = async ({
       ),
     )
     .where(
-      and(
-        eq(itemPeople.personId, actorId),
-        eq(itemPeople.serverId, serverId),
-        sql`${items.deletedAt} IS NULL`,
-      ),
+      and(eq(itemPeople.personId, actorId), eq(itemPeople.serverId, serverId)),
     )
     .orderBy(itemPeople.sortOrder);
 
-  if (itemsWithRoles.length === 0) {
-    return null;
-  }
-
   // Get statistics for each item
-  const itemsWithStats: ActorItem[] = await Promise.all(
+  const allItemsWithStats: ActorItem[] = await Promise.all(
     itemsWithRoles.map(async ({ item, role }) => {
       // Get stats for this item - handle both Movies and Series
       let itemIdsToQuery: string[] = [item.id];
@@ -141,6 +133,15 @@ export const getActorDetails = async ({
     }),
   );
 
+  // A title removed from Jellyfin still counts for the plays it got, as it does
+  // in the people statistics; one nobody watched has nothing left to show.
+  const itemsWithStats = allItemsWithStats.filter(
+    ({ item, totalViews }) => !item.deletedAt || totalViews > 0,
+  );
+  if (itemsWithStats.length === 0) {
+    return null;
+  }
+
   // Sort by total watch time descending
   itemsWithStats.sort((a, b) => b.totalWatchTime - a.totalWatchTime);
 
@@ -154,7 +155,9 @@ export const getActorDetails = async ({
   // Get the most common type for this person across all their items
   // (since type is per item-person relationship now)
   const typeCounts = new Map<string, number>();
-  for (const { type } of itemsWithRoles) {
+  const shownItemIds = new Set(itemsWithStats.map(({ item }) => item.id));
+  for (const { item, type } of itemsWithRoles) {
+    if (!shownItemIds.has(item.id)) continue;
     typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
   }
   let primaryType = "Unknown";
