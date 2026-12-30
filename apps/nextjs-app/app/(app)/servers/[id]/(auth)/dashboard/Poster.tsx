@@ -6,6 +6,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { Blurhash } from "react-blurhash";
 import { getInternalUrl } from "@/lib/server-url";
 import type { ServerPublic } from "@/lib/types";
+import { getRemovedPosterUrl } from "@/lib/utils";
 import type { RecommendationCardItem } from "./recommendation-types";
 
 // Define the possible image types that can be requested
@@ -67,8 +68,11 @@ const PosterComponent = ({
 
   // Memoize the image URL calculation
   const imageUrl = useMemo(() => {
-    if (!item.id || isRemoved) {
+    if (!item.id) {
       return null;
+    }
+    if (isRemoved) {
+      return getRemovedPosterUrl({ serverId: server.id, itemId: item.id });
     }
 
     // Function to get URL for a specific image type
@@ -148,6 +152,7 @@ const PosterComponent = ({
     item?.primaryImageThumbTag,
     isEpisode,
     isRemoved,
+    server.id,
     server.url,
     height,
     width,
@@ -290,6 +295,7 @@ const PosterComponent = ({
         alt={`${item.name} poster`}
         width={width}
         height={height}
+        unoptimized={isRemoved}
         className={`object-cover transition-opacity duration-300 ${
           isLoading ? "opacity-0" : "opacity-100"
         }`}
